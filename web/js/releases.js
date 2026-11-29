@@ -15,6 +15,12 @@
  * entry here is the version the app reports.
  */
 const RELEASES = [
+  { v: '2.2.15', date: '2026-11-29',
+    nl: ['Veldinfo > Condities toont nu twee meters naast elkaar: links de zonneactiviteit (SFI), rechts de geomagnetische activiteit (Kp). Onder de SFI staan de zonnevlekken, onder de Kp de A-index.',
+         'Beide meters gebruiken dezelfde kleuren met dezelfde betekenis: groen is goed voor verbindingen, amber matig, donkerrood slecht. Bij de SFI is hoog dus groen (onder 90 rood, vanaf 130 groen), bij de Kp is hoog rood.'],
+    en: ['Field info > Conditions now shows two dials side by side: solar activity (SFI) on the left, geomagnetic activity (Kp) on the right. Sunspots are shown under the SFI, the A index under the Kp.',
+         'Both dials use the same colours with the same meaning: green is good for contacts, amber fair, dark red poor. On the SFI dial high is green (red below 90, green from 130), on the Kp dial high is red.'] },
+
   { v: '2.2.14', date: '2026-11-22',
     nl: ['Diana ingesloten op een andere website (zoals de kaart op wwff.co) heeft nu bovenaan een keuzelijst met de landen waarvan Diana de grenzen kent. Kies je een land, dan laadt Diana die grenzen en gaat de kaart erheen.',
          'Met ?prog= in het adres bepaal je met welk land Diana opent, bijvoorbeeld ?embed=1&prog=DLFF voor Duitsland. Die keuze geldt alleen voor dat bezoek en verandert je eigen instellingen niet.'],

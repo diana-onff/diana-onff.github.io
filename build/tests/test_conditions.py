@@ -8,7 +8,7 @@
 #     all is an error. No network: this sandbox cannot reach NOAA, the first
 #     real run is the workflow on GitHub.
 # [2] the bottom bar says Veldinfo, with three tabs, and Condities draws the
-#     Kp dial, the numbers, the band strip and sunrise/sunset, with real taps
+#     SFI and Kp dials side by side, the band strip and sunrise/sunset, with real taps
 #     on a 390 px phone.
 # [3] the rules: band levels for a few fixed SFI/Kp pairs, Kp words, sunrise
 #     and sunset against an independent almanac (astral), polar day/night.
@@ -132,6 +132,24 @@ with sync_playwright() as p:
     ok(pg.text_content("#condKpGlobal") == "Kp is een wereldwijde waarde, geen meting op jouw positie.",
        "and that Kp is a worldwide value, not a measurement at your position")
     ok((g["sfi"], g["a"], g["ssn"]) == ("92", "4", "38"), f"SFI 92, A 4, sunspots 38 ({g['sfi']}, {g['a']}, {g['ssn']})")
+    sd = pg.evaluate("""() => { const s = document.querySelector('#nearCond svg.sfigauge'), k = document.querySelector('#nearCond svg.kpgauge');
+        const a = s.getBoundingClientRect(), b = k.getBoundingClientRect();
+        const lit = [...s.querySelectorAll('path')].filter(p => p.getAttribute('opacity') === '1').map(p => p.getAttribute('stroke'));
+        return {line: !!s.querySelector('line'), segs: s.querySelectorAll('path').length, side: Math.abs(a.top - b.top) < 2 && a.right <= b.left,
+                inside: b.right <= innerWidth, lit, word: condSfiWord.textContent,
+                titles: [...document.querySelectorAll('.condgtitle')].map(x => x.textContent)}; }""")
+    ok(sd["line"] and sd["segs"] == 19 and sd["side"] and sd["inside"], f"the SFI dial (19 steps, needle) left of the Kp dial, on one line, on screen ({sd['segs']}, {sd['side']})")
+    ok(sd["word"] == "matig" and sd["lit"][-1] == "#f2c27b" and "#52b788" not in sd["lit"],
+       f"SFI 92 is fair: lit up to the amber, the green stays pale ({sd['word']}, {sd['lit'][-1]})")
+    ok(sd["titles"] == ["Zonneactiviteit (SFI)", "Geomagnetische activiteit (Kp)"], f"both dials have their title ({sd['titles']})")
+    sw = pg.evaluate("() => [50, 89, 90, 129, 130, 300].map(v => sfiClass(v).key.split('.').pop())")
+    ok(sw == ["low", "low", "fair", "fair", "high", "high"], f"SFI words: below 90 low, from 130 high ({sw})")
+    pg.evaluate("(d) => { condData = d; renderCond(); }", dict(DATA, sfi={"value": 320, "date": "2026-10-01"}))
+    hi = pg.evaluate("""() => { const s = document.querySelector('svg.sfigauge'), l = s.querySelector('line');
+        return {x: +l.getAttribute('x2'), y: +l.getAttribute('y2'), all: [...s.querySelectorAll('path')].every(p => p.getAttribute('opacity') === '1'),
+                word: condSfiWord.textContent}; }""")
+    ok(hi["x"] > 135 and abs(hi["y"] - 96) < 1 and hi["all"] and hi["word"] == "hoog", f"SFI 320: needle at the end of the scale, all lit, hoog ({hi})")
+    pg.evaluate("(d) => { condData = d; renderCond(); }", DATA)
     ok("UTC" in g["rise"] and g["nowcols"] == 1 and g["nowcells"] == 5,
        f"sunrise in local time and UTC, the part of the day for now marked, a 'now' line on every bar ({g['rise']!r}, {g['nowcols']}, {g['nowcells']})")
     ok("Bron: NOAA SWPC" in g["age"], f"source and age said ({g['age']!r})")
@@ -139,8 +157,10 @@ with sync_playwright() as p:
     labels = pg.eval_on_selector_all(".condlabels span", "s => s.map(x => x.textContent)")
     ok(labels == ["ochtend", "middag", "namiddag", "avond", "nacht"] and len(lvl) == 25,
        f"five bands, each a bar from ochtend to nacht ({labels})")
-    ok((lvl["10/1"], lvl["15/1"], lvl["20/1"], lvl["80/4"]) == ("0", "1", "2", "2"),
-       f"SFI 92, Kp 1: at midday 10 m poor, 15 m fair, 20 m good; 80 m good at night ({lvl['10/1']}, {lvl['15/1']}, {lvl['20/1']}, {lvl['80/4']})")
+    # The strip follows today's season at your position, so compare with the rules for today (the rules themselves are in [3]).
+    exp = pg.evaluate("() => { const p = infoPosition(), o = bandOutlook(92, 1.33, condSeason(new Date(), p ? p.lat : null)); return [o['10'][1], o['15'][1], o['20'][1], o['80'][4]].map(String); }")
+    ok([lvl["10/1"], lvl["15/1"], lvl["20/1"], lvl["80/4"]] == exp and lvl["80/4"] == "2",
+       f"SFI 92, Kp 1: the strip shows the rules for today's season; 80 m good at night ({lvl['10/1']}, {lvl['15/1']}, {lvl['20/1']}, {lvl['80/4']} vs {exp})")
     words = pg.eval_on_selector_all(".condbar", "b => b.map(x => x.textContent.trim()).join('')")
     ok(words == "", "the bars carry colour only, no words")
     rows = pg.evaluate("""() => [...document.querySelectorAll('.condrow')].map(r => ({
@@ -163,6 +183,10 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     cut = pg.evaluate("() => [...document.querySelectorAll('.condlabels span')].some(s => s.scrollWidth > s.clientWidth)")
     ok(not cut, "also on a 360 px phone")
+    fit = pg.evaluate("""() => { const b = [...document.querySelectorAll('.conddialbox')].map(x => x.getBoundingClientRect());
+        const t = [...document.querySelectorAll('.condgtitle, .condword, .condsub')].some(x => x.scrollWidth > x.clientWidth + 1);
+        return b.length === 2 && b[0].right <= b[1].left && b[1].right <= innerWidth && !t; }""")
+    ok(fit, "the two dials side by side fit on 360 px, no title or word cut off")
     pg.set_viewport_size({"width": 390, "height": 844})
 
     print("\n[3] the rules")

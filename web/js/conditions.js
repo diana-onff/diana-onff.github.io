@@ -204,29 +204,59 @@ function kpClass(kp){
   return {key: 'cond.kp.quiet', col: '#52b788', ink: '#2d6a4f'};
 }
 
-/* A half dial from 0 to 9, coloured per Kp step, with a needle. */
-function kpGaugeSvg(kp){
+/* The two dials side by side (since 2.2.15): solar activity (SFI) on the
+   left, geomagnetic activity (Kp) on the right. Both use the same three
+   colours with the same meaning, "good for contacts": green good, soft amber
+   fair, dark red poor. So on the SFI dial high is green, on the Kp dial high
+   is red, and both read the same way at a glance. */
+
+/* The SFI scale and its colours. The limits follow the band strip: below 90
+   even 15 m stays fair at best, from 130 10 m opens at midday. */
+const SFI_MIN = 60, SFI_MAX = 250, SFI_STEP = 10;
+function sfiClass(sfi){
+  if(sfi >= 130) return {key: 'cond.sfi.high', col: '#52b788', ink: '#2d6a4f'};
+  if(sfi >= 90)  return {key: 'cond.sfi.fair', col: '#f2c27b', ink: '#b45309'};
+  return {key: 'cond.sfi.low', col: '#9b2226', ink: '#9b2226'};
+}
+
+/* A half dial: steps coloured by colOf(step value), lit up to the value,
+   numbers on the inside and a needle that stops short of them. */
+function condDialSvg(cls, label, min, max, steps, colOf, ticks, value){
   const cx = 100, cy = 96, r = 78, w = 16, rad = Math.PI / 180;
   const pt = (deg, rr) => [cx + rr * Math.cos(deg * rad), cy - rr * Math.sin(deg * rad)];
+  const ang = v => 180 - (Math.max(min, Math.min(max, v)) - min) / (max - min) * 180;
+  const has = typeof value === 'number';
+  const span = (max - min) / steps;
   let segs = '';
-  for(let i = 0; i < 9; i++){
-    const a0 = 180 - i * 20, a1 = 180 - (i + 1) * 20 + 0.6;
-    const [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r);
-    segs += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${kpClass(i).col}" stroke-width="${w}" fill="none" opacity="${typeof kp === 'number' && i <= kp ? 1 : 0.25}"/>`;
+  for(let i = 0; i < steps; i++){
+    const from = min + i * span;
+    const [x0, y0] = pt(ang(from), r), [x1, y1] = pt(ang(from + span) + 0.6, r);
+    segs += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${colOf(from)}" stroke-width="${w}" fill="none" opacity="${has && from <= value ? 1 : 0.25}"/>`;
   }
-  let ticks = '';
-  for(const v of [0, 3, 5, 7, 9]){
-    const [x, y] = pt(180 - v * 20, r - w - 6);
-    ticks += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" font-size="11" text-anchor="middle" fill="var(--ink-3)">${v}</text>`;
+  let nums = '';
+  for(const [v, txt] of ticks){
+    const [x, y] = pt(ang(v), r - w - 7);
+    nums += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" font-size="12" text-anchor="middle" fill="var(--ink-3)">${txt}</text>`;
   }
   let needle = '';
-  if(typeof kp === 'number'){
-    // Shorter than the ring of numbers, so it never runs over one (at Kp 0 it lay across the 0).
-    const [x, y] = pt(180 - Math.max(0, Math.min(9, kp)) * 20, r - w - 18);
+  if(has){
+    // Shorter than the ring of numbers, so it never runs over one.
+    const [x, y] = pt(ang(value), r - w - 25);
     needle = `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
       <circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/>`;
   }
-  return `<svg class="kpgauge" viewBox="0 0 200 104" role="img" aria-label="Kp ${typeof kp === 'number' ? kp : '?'}">${segs}${ticks}${needle}</svg>`;
+  return `<svg class="conddial ${cls}" viewBox="0 0 200 104" role="img" aria-label="${label} ${has ? value : '?'}">${segs}${nums}${needle}</svg>`;
+}
+
+/* Kp from 0 to 9, one step per Kp, coloured per step. */
+function kpGaugeSvg(kp){
+  return condDialSvg('kpgauge', 'Kp', 0, 9, 9, v => kpClass(v).col, [[0, '0'], [3, '3'], [5, '5'], [7, '7'], [9, '9']], kp);
+}
+
+/* SFI from 60 to 250 (higher stays at the end), in steps of 10. */
+function sfiGaugeSvg(sfi){
+  return condDialSvg('sfigauge', 'SFI', SFI_MIN, SFI_MAX, (SFI_MAX - SFI_MIN) / SFI_STEP, v => sfiClass(v).col,
+    [[60, '60'], [90, '90'], [130, '130'], [190, '190'], [250, '250+']], sfi);
 }
 
 /* ---------- drawing the tab ---------- */
@@ -277,19 +307,27 @@ function renderCond(){
     html += `<div class="card"><p style="margin:0">${t('cond.none')}</p></div>`;
   } else {
     const kc = kp == null ? null : kpClass(kp);
+    const sc = sfi == null ? null : sfiClass(sfi);
     const word = kc ? t(kc.key).replace('{g}', kc.g || '') : '?';
     html += `<div class="card condkp">
-        <h4 class="ch">${t('cond.kptitle')}</h4>
-        ${kpGaugeSvg(kp)}
-        <div class="condkpval"><b id="condKp">${kp == null ? '?' : String(Math.round(kp * 100) / 100)}</b>
-          <span class="condword" id="condKpWord" style="color:${kc ? kc.ink : 'var(--ink-3)'}">${escHtml(word)}</span></div>
+        <div class="conddials">
+          <div class="conddialbox" id="condSfiBox">
+            <h4 class="ch condgtitle">${t('cond.sfititle')}</h4>
+            ${sfiGaugeSvg(sfi)}
+            <div class="condkpval"><b id="condSfi">${sfi ?? '?'}</b></div>
+            <div class="condword" id="condSfiWord" style="color:${sc ? sc.ink : 'var(--ink-3)'}">${sc ? escHtml(t(sc.key)) : '?'}</div>
+            <div class="condsub">${t('cond.ssn')} <b id="condSsn">${val('ssn') ?? '?'}</b></div>
+          </div>
+          <div class="conddialbox" id="condKpBox">
+            <h4 class="ch condgtitle">${t('cond.kptitle')}</h4>
+            ${kpGaugeSvg(kp)}
+            <div class="condkpval"><b id="condKp">${kp == null ? '?' : String(Math.round(kp * 100) / 100)}</b></div>
+            <div class="condword" id="condKpWord" style="color:${kc ? kc.ink : 'var(--ink-3)'}">${escHtml(word)}</div>
+            <div class="condsub">A <b id="condA">${val('a') ?? '?'}</b></div>
+          </div>
+        </div>
         ${kpNow == null ? '' : `<p class="hint condkpnow" id="condKpNow">${t('cond.kpnow').replace('{v}', String(Math.round(kpNow * 100) / 100))}</p>`}
         <p class="hint condkpnow" id="condKpGlobal">${t('cond.kpglobal')}</p>
-        <div class="condnums">
-          <div><div class="k">SFI</div><div class="v" id="condSfi">${sfi ?? '?'}</div></div>
-          <div><div class="k">A</div><div class="v" id="condA">${val('a') ?? '?'}</div></div>
-          <div><div class="k">${t('cond.ssn')}</div><div class="v" id="condSsn">${val('ssn') ?? '?'}</div></div>
-        </div>
       </div>`;
 
     html += condBandsHtml(bandOutlook(sfi, kp, condSeason(now, pos ? pos.lat : null)), part);
