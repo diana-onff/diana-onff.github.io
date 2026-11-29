@@ -634,15 +634,21 @@
   }
 
   /* ---------- Veldinfo > Condities (conditions.js) ---------- */
-  .kpgauge{display:block;width:100%;max-width:240px;margin:2px auto 0}
-  .condkpval{text-align:center;margin-top:-2px}
-  .condkpval b{font-size:28px;color:var(--ink)}
-  .condword{font-weight:600;margin-left:8px}
-  .condkpnow{text-align:center;margin:2px 0 0}
-  .condnums,.condsun{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center}
-  .condsun{grid-template-columns:1fr 1fr;margin-top:0}
-  .condnums .k,.condsun .k{font-size:12px;color:var(--ink-3)}
-  .condnums .v,.condsun .v{font-size:18px;font-weight:600;color:var(--ink)}
+  /* Two columns that share their rows (subgrid): a title over three lines in
+     one language keeps both dials on the same height. */
+  .conddials{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);column-gap:10px;align-items:start}
+  .conddialbox{min-width:0;display:grid;grid-row:span 5;grid-template-rows:subgrid;justify-items:center;text-align:center}
+  .condgtitle{margin:0 0 2px;align-self:end;font-size:13px;line-height:1.25}
+  .conddial{display:block;width:100%;max-width:200px;margin:2px auto 0}
+  .condkpval{text-align:center;margin-top:-2px;line-height:1.1}
+  .condkpval b{font-size:26px;color:var(--ink)}
+  .condword{font-weight:600;font-size:14px}
+  .condsub{font-size:12px;color:var(--ink-3);margin-top:2px}
+  .condsub b{font-size:15px;color:var(--ink)}
+  .condkpnow{text-align:center;margin:8px 0 0}
+  .condsun{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:0;text-align:center}
+  .condsun .k{font-size:12px;color:var(--ink-3)}
+  .condsun .v{font-size:18px;font-weight:600;color:var(--ink)}
   .condutc{display:block;color:var(--ink-3);font-size:12px;font-weight:400}
   .condstrip{display:flex;flex-direction:column;gap:9px;margin-top:4px}
   .condrow{display:flex;flex-direction:column;gap:3px}
