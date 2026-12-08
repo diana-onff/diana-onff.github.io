@@ -155,7 +155,7 @@ Diana puts these at a point inside the boundary instead (worldwide points, Nearb
 
 ### Cross-check against the WWFF directory
 
-**680 active references** in the directory · **356 with a boundary** from the KMZ · **317 as a point** on the map · **7 without a position** · 6 deleted (not shown)
+**686 active references** in the directory · **356 with a boundary** from the KMZ · **323 as a point** on the map · **7 without a position** · 6 deleted (not shown)
 
 Every reference appears only once: if there is a polygon in the KMZ, that one wins and the directory row is used only to check against.
 
