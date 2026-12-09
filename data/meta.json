@@ -1,7 +1,7 @@
 {
   "source_file": "ONFF 20260802.kmz",
   "release": "2026-08-02",
-  "generated": "2026-12-08T13:13:58Z",
+  "generated": "2026-12-09T14:52:01Z",
   "zones": 947,
   "directory_failed": null,
   "directory_listed": 948,
@@ -13,7 +13,7 @@
   "activity_refs": 930,
   "world_points": 66341,
   "world_activity_refs": 68020,
-  "world_site_refs": 44876,
+  "world_site_refs": 44880,
   "source_polygons": 12538,
   "tolerance_deg": 5e-05,
   "decimals": 5,
