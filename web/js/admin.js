@@ -58,7 +58,16 @@ function bronRepo(){ return adm.src || adm.repo; }
 
 /* The admin screen is not visible unless you go looking for it: ?admin=1 in the
    URL, or five taps on the logo. Not security — a threshold. */
+/* Admin never opens inside a frame: not in an embed (?embed=...), and not when
+   this page is shown in an iframe of another site, however it got there. */
+const adminBlocked = (() => {
+  try{
+    if(new URLSearchParams(location.search).has('embed')) return true;
+    return window.self !== window.top;
+  }catch{ return true; }    // reading window.top can throw across origins: that is also a frame
+})();
 function unlockAdmin(){
+  if(adminBlocked) return;
   document.body.classList.add('admin');
   setTimeout(() => { loadMeta(); toonPr().catch(()=>{}); }, 0);
   $('admRepo').value   = adm.repo;

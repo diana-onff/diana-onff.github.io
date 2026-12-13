@@ -76,6 +76,36 @@ with sync_playwright() as p:
     ok(a["imgs"] == 0 and not a["pwned"], "no element and no script from a saved announcement")
     ok("ONFF-0001<img" in a["text"], "the stored text is shown as it was typed")
 
+    print("\n[4] directory values: last activation, country list (since 2.2.16)")
+    pg.evaluate("""evil => {
+      activity['ONFF-0685'] = {q: 5, last: '2024-01-01' + evil};
+      select('ONFF-0685');
+    }""", EVIL)
+    pg.wait_for_timeout(300)
+    ok(pg.evaluate("() => !document.querySelector('#sheet img') && !window.__pwned"), "a tag in the last-activation date runs nothing")
+    pg.evaluate("""evil => {
+      wwffPrograms.push({program: 'XXFF', country: 'Land' + evil});
+      populateSpotCountries();
+    }""", EVIL)
+    ok(pg.evaluate("() => !document.querySelector('#setSpotCountry img') && !window.__pwned"), "a tag in a country name runs nothing")
+
+    print("\n[5] Admin does not open in a frame")
+    host = ctx.new_page()
+    host.route("http://localhost:8011/__host.html", lambda r: r.fulfill(
+        status=200, content_type="text/html",
+        body='<iframe id="f" src="/web/?admin=1" width="400" height="800"></iframe>'))
+    host.goto("http://localhost:8011/__host.html", wait_until="load")
+    host.wait_for_timeout(1500)
+    fr = [f for f in host.frames if f != host.main_frame]
+    ok(bool(fr) and "web/" in fr[0].url, "the app really loaded inside the frame")
+    if fr: fr[0].wait_for_function("() => typeof unlockAdmin === 'function' && typeof zones !== 'undefined'", timeout=30000)
+    host.wait_for_timeout(500)
+    admin_in_frame = fr[0].evaluate("() => document.body.classList.contains('admin')") if fr else None
+    ok(admin_in_frame is False, "?admin=1 inside an iframe leaves the Admin screen closed")
+    pg.goto(BASE.replace("?embed=1", "?admin=1"), wait_until="load")
+    pg.wait_for_timeout(800)
+    ok(pg.evaluate("() => document.body.classList.contains('admin')"), "?admin=1 in a normal window still opens it")
+
     ok(not errs, f"no page errors ({errs[:2]})")
     br.close()
 

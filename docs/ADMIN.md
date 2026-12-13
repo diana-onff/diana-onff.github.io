@@ -68,6 +68,10 @@ Either one adds an "Admin" entry to the bottom navigation. Once you have
 saved a repository in the panel, Diana remembers it on that device and shows
 Admin on every start, until you clear the app's data in the browser.
 
+Since v2.2.16 Admin never opens inside a frame: not in an embed, and not when
+Diana is shown in an iframe on another website. Open the app itself in its own
+browser tab to use it.
+
 ### Connecting to a repository
 
 Diana works with **two** repositories, because the source KMZ and the

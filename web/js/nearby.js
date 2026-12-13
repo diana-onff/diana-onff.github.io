@@ -166,7 +166,7 @@ function lastActiveText(r){
   if(!r.known && !r.world) return t('near.nodata');
   if(!r.date)  return t('near.nodate');
   const d = new Date(r.date);
-  const shown = isNaN(d) ? r.date
+  const shown = isNaN(d) ? escH(r.date)
     : d.toLocaleDateString(locale(), {year:'numeric', month:'short', day:'numeric'});
   return t('near.lastactive').replace('{date}', shown);
 }

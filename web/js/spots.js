@@ -658,7 +658,7 @@ function populateSpotCountries(){
   // Countries we have boundaries for first, under a heading of their own: for
   // those this choice does more than filter a list, it puts a map on screen.
   const have = new Set((countries || []).map(c => c.program));
-  const opt = p => `<option value="${p.program}">${p.country} — ${p.program}</option>`;
+  const opt = p => `<option value="${escH(p.program)}">${escH(p.country)} — ${escH(p.program)}</option>`;
   const mine = wwffPrograms.filter(p => have.has(p.program));
   const rest = wwffPrograms.filter(p => !have.has(p.program));
   sel.innerHTML =
