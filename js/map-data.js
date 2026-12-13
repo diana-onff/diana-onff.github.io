@@ -54,7 +54,9 @@ function activityOf(ref){
   if(!a) return null;
   const year = a.last ? parseInt(a.last.slice(0,4), 10) : null;
   const now = new Date().getFullYear();
-  const date = (year && year >= 1990 && year <= now + 1) ? a.last : null;
+  // Only something shaped like a date gets through (digits, - : . T Z space +):
+  // the value comes from the WWFF directory and ends up in the HTML.
+  const date = (year && year >= 1990 && year <= now + 1 && /^[0-9TZ:. +-]{8,32}$/.test(a.last)) ? a.last : null;
   if(!date && !a.q) return null;
   return {qso: a.q || 0, date};
 }
@@ -81,7 +83,7 @@ function activityFacts(ref){
   return (a.qso ? `<div class="fact"><div class="k">${t('zone.qso')}</div>`
                 + `<div class="v">${a.qso.toLocaleString(locale())}</div></div>` : '')
        + (a.date ? `<div class="fact"><div class="k">${t('zone.lastact')}</div>`
-                 + `<div class="v">${a.date}</div></div>` : '');
+                 + `<div class="v">${escH(a.date)}</div></div>` : '');
 }
 
 /* QSO counts worldwide, for the spots screen (spots.js): data/wwff-activity.json,

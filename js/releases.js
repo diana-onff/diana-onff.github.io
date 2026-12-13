@@ -15,6 +15,12 @@
  * entry here is the version the app reports.
  */
 const RELEASES = [
+  { v: '2.2.16', date: '2026-12-12',
+    nl: ['Beveiliging: gegevens uit de WWFF-lijst (laatste activatie, landnamen) worden nu overal als gewone tekst getoond, nooit als code.',
+         'Het Beheerscherm opent niet meer binnen een embed of een iframe van een andere website.'],
+    en: ['Security: data from the WWFF list (last activation, country names) is now always shown as plain text, never read as code.',
+         'The Admin screen no longer opens inside an embed or inside another website\'s iframe.'] },
+
   { v: '2.2.15', date: '2026-11-29',
     nl: ['Veldinfo > Condities toont nu twee meters naast elkaar: links de zonneactiviteit (SFI), rechts de geomagnetische activiteit (Kp). Onder de SFI staan de zonnevlekken, onder de Kp de A-index.',
          'Beide meters gebruiken dezelfde kleuren met dezelfde betekenis: groen is goed voor verbindingen, amber matig, donkerrood slecht. Bij de SFI is hoog dus groen (onder 90 rood, vanaf 130 groen), bij de Kp is hoog rood.'],
